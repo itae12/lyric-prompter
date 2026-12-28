@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { keyToStep } from './keys';
+import { langFitsLyrics } from './langCheck';
 import { parseLyrics } from './lyrics';
 import { startOnsetDetector } from './onset';
 import { getSpeechRecognitionCtor, Recognizer, type RecognizerStatus } from './recognizer';
 import { PromptSession, type SessionView } from './session';
-import { loadLatencySamples, saveLatencySamples, type Song } from './store';
+import { LANG_LABELS, loadLatencySamples, saveLatencySamples, type Song } from './store';
 
 const TICK_MS = 100;
+/** 재생 후 이 시간 동안 인식된 글자가 없으면 이유를 알린다 */
+const SILENT_HINT_MS = 12_000;
 
 const STATUS_LABELS: Record<RecognizerStatus, string> = {
   idle: '정지',
@@ -39,6 +42,8 @@ export default function Prompter({ song, onExit }: Props) {
     ctor ? '' : '이 브라우저는 음성 인식을 지원하지 않습니다. Chrome을 쓰거나 손으로 넘겨 주세요.',
   );
   const [view, setView] = useState<SessionView>(() => session.tick(performance.now()));
+  const [waitedLong, setWaitedLong] = useState(false);
+  const [heardSound, setHeardSound] = useState(false);
   const linesRef = useRef<HTMLDivElement>(null);
 
   // 재생 중에는 음성 인식과 음량 측정을 켠다
@@ -54,11 +59,17 @@ export default function Prompter({ song, onExit }: Props) {
       }
     };
     setNotice('');
+    setWaitedLong(false);
+    setHeardSound(false);
+    const hintTimer = window.setTimeout(() => setWaitedLong(true), SILENT_HINT_MS);
     recognizer.start(song.lang);
 
     let stopOnset: (() => void) | null = null;
     let cancelled = false;
-    startOnsetDetector((t) => session.voiceOnset(t))
+    startOnsetDetector(
+      (t) => session.voiceOnset(t),
+      () => setHeardSound(true),
+    )
       .then((stop) => {
         if (cancelled) stop();
         else stopOnset = stop;
@@ -69,6 +80,7 @@ export default function Prompter({ song, onExit }: Props) {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(hintTimer);
       recognizer.onStatus = () => {};
       recognizer.stop();
       stopOnset?.();
@@ -114,6 +126,19 @@ export default function Prompter({ song, onExit }: Props) {
     box.scrollTo({ top: el.offsetTop - box.clientHeight / 3, behavior: 'smooth' });
   }, [view.line]);
 
+  function silentHint(): string {
+    if (!playing || view.heard) return '';
+    const label = LANG_LABELS[song.lang];
+    if (!langFitsLyrics(song.lang, song.lyrics)) {
+      return `곡의 언어가 ${label}로 되어 있어 가사와 맞지 않습니다. 나가서 [수정]으로 언어를 바꿔 주세요.`;
+    }
+    if (!waitedLong) return '';
+    return heardSound
+      ? `소리는 들어오지만 가사를 알아듣지 못하고 있습니다. 곡의 언어(${label})가 맞는지 확인하고, 반주를 줄이고 마이크 가까이에서 불러 주세요.`
+      : '마이크에 소리가 거의 들어오지 않습니다. Mac의 시스템 설정 > 사운드 > 입력에서 마이크를 확인해 주세요.';
+  }
+  const hint = notice || silentHint();
+
   function lineClass(i: number): string {
     if (i === view.line) return 'line current';
     if (i === view.line - 1) return 'line prev';
@@ -136,7 +161,7 @@ export default function Prompter({ song, onExit }: Props) {
           나가기
         </button>
       </div>
-      {notice && <div className="notice">{notice}</div>}
+      {hint && <div className="notice">{hint}</div>}
       <div className="lines" ref={linesRef}>
         {parsed.lines.map((line, i) => (
           <p key={i} className={lineClass(i)} onClick={() => jump(i)}>

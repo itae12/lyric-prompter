@@ -31,9 +31,13 @@ export function feedLevel(state: OnsetState, rms: number, t: number): { state: O
 
 /**
  * 마이크를 따로 열어 음량을 읽고, 노래 시작 시각(performance.now 기준)을 알린다.
+ * onLoud는 마이크에 소리가 들어올 때마다 부른다.
  * 돌려준 함수를 부르면 마이크를 닫는다. 마이크를 열지 못하면 예외를 던진다.
  */
-export async function startOnsetDetector(onOnset: (t: number) => void): Promise<() => void> {
+export async function startOnsetDetector(
+  onOnset: (t: number) => void,
+  onLoud: () => void = () => {},
+): Promise<() => void> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
@@ -51,7 +55,9 @@ export async function startOnsetDetector(onOnset: (t: number) => void): Promise<
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const now = performance.now();
-    const result = feedLevel(state, Math.sqrt(sum / buf.length), now);
+    const rms = Math.sqrt(sum / buf.length);
+    if (rms > ONSET.MIN_LOUD_RMS) onLoud();
+    const result = feedLevel(state, rms, now);
     state = result.state;
     if (result.onset) onOnset(now);
   }, ONSET.FRAME_MS);

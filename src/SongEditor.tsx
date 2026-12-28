@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { putAudio } from './audioStore';
 import { langFitsLyrics } from './langCheck';
 import LyricsSearch from './LyricsSearch';
+import { parseLyrics } from './lyrics';
 import { LANG_LABELS, type Song, type SongLang } from './store';
 
 type Props = {
@@ -16,6 +18,7 @@ export default function SongEditor({ song, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(song?.title ?? '');
   const [lang, setLang] = useState<SongLang | ''>(song?.lang ?? 'ko-KR');
   const [lyrics, setLyrics] = useState(song?.lyrics ?? '');
+  const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
 
   function fillLyrics(found: string): boolean {
@@ -26,7 +29,7 @@ export default function SongEditor({ song, onSave, onCancel }: Props) {
     return true;
   }
 
-  function save() {
+  async function save() {
     if (!title.trim() || !lyrics.trim()) {
       setError('제목과 가사를 입력해 주세요.');
       return;
@@ -35,7 +38,27 @@ export default function SongEditor({ song, onSave, onCancel }: Props) {
       setError('가사에 맞는 언어를 골라 주세요. 언어가 다르면 줄이 자동으로 넘어가지 않습니다.');
       return;
     }
-    onSave({ id: song?.id ?? crypto.randomUUID(), title: title.trim(), lang, lyrics, updatedAt: Date.now() });
+    const id = song?.id ?? crypto.randomUUID();
+    if (file) {
+      try {
+        await putAudio(id, { type: file.type || 'audio/mpeg', data: await file.arrayBuffer() });
+      } catch {
+        setError('음원을 저장하지 못했습니다. 기기의 저장 공간을 확인해 주세요.');
+        return;
+      }
+    }
+    // 음원이나 줄이 바뀌면 예전 줄 시각은 맞지 않는다
+    const text = (s: string) => parseLyrics(s).lines.map((l) => l.text).join('\n');
+    const keep = song?.timing && !file && text(song.lyrics) === text(lyrics);
+    onSave({
+      id,
+      title: title.trim(),
+      lang,
+      lyrics,
+      updatedAt: Date.now(),
+      ...((file || song?.hasAudio) && { hasAudio: true }),
+      ...(keep && { timing: song.timing }),
+    });
   }
 
   return (
@@ -65,6 +88,11 @@ export default function SongEditor({ song, onSave, onCancel }: Props) {
         <label>
           가사 (한 줄에 한 소절)
           <textarea value={lyrics} onChange={(e) => setLyrics(e.target.value)} />
+        </label>
+        <label>
+          음원 (없어도 됩니다. 이 기기에만 저장합니다)
+          <input type="file" accept="audio/*,.m4a,.mp3,.wav" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {song?.hasAudio && !file && <span>저장된 음원이 있습니다. 새로 고르면 바뀝니다.</span>}
         </label>
         {error && <p className="error">{error}</p>}
         <div className="actions">

@@ -223,3 +223,114 @@ button:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 곡 파일 가져오기 */
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  padding: 0.5rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.button:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.button input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  opacity: 0;
+}
+
+/* 음원 연습 */
+.player {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.player .lines {
+  padding: 24px 16px 50vh;
+}
+
+.player .line {
+  font-size: clamp(24px, 5vw, 64px);
+}
+
+.player .line small {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.player .controls {
+  display: grid;
+  gap: 10px;
+  padding: 10px 16px 14px;
+  background: var(--panel);
+}
+
+.player .hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.player .hint.error {
+  color: var(--danger);
+}
+
+.player .seek {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.player .seek input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  height: 32px;
+  accent-color: var(--accent);
+}
+
+.player .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.player .buttons button {
+  min-height: 44px;
+}
+
+.player .buttons .big {
+  flex: 1;
+  min-height: 64px;
+  font-size: 1.3rem;
+}
+
+.player .buttons .on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .song-item {
+    flex-wrap: wrap;
+  }
+
+  .song-item .title {
+    flex: 1 1 70%;
+  }
+
+  .song-item button {
+    min-height: 44px;
+  }
+}

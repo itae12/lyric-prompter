@@ -6,6 +6,8 @@ const SCRIPTS: Record<SongLang, RegExp> = {
   'en-US': /\p{Script=Latin}/u,
   'it-IT': /\p{Script=Latin}/u,
   'de-DE': /\p{Script=Latin}/u,
+  'fr-FR': /\p{Script=Latin}/u,
+  'es-ES': /\p{Script=Latin}/u,
 };
 
 /** 가사에 그 언어의 글자가 하나도 없으면 false. 이때 음성 인식은 아무 글자도 내지 않는다. */

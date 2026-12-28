@@ -1,4 +1,6 @@
-export type SongLang = 'ko-KR' | 'en-US' | 'ja-JP' | 'it-IT' | 'de-DE';
+import type { Timing } from './timing';
+
+export type SongLang = 'ko-KR' | 'en-US' | 'ja-JP' | 'it-IT' | 'de-DE' | 'fr-FR' | 'es-ES';
 
 export const LANG_LABELS: Record<SongLang, string> = {
   'ko-KR': '한국어',
@@ -6,6 +8,8 @@ export const LANG_LABELS: Record<SongLang, string> = {
   'ja-JP': '日本語',
   'it-IT': 'Italiano',
   'de-DE': 'Deutsch',
+  'fr-FR': 'Français',
+  'es-ES': 'Español',
 };
 
 export type Song = {
@@ -15,6 +19,10 @@ export type Song = {
   /** 사용자가 입력한 가사 원문 */
   lyrics: string;
   updatedAt: number;
+  /** 이 기기에 저장한 음원이 있으면 true. 음원은 audioStore에 있다. */
+  hasAudio?: boolean;
+  /** 음원에서 줄마다 시작하는 시각 */
+  timing?: Timing;
 };
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
